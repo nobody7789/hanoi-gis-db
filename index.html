@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ Thống Thông Tin Không Gian (GIS) - Bản Đồ Hà Nội & Định Tuyến Ngắn Nhất</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Leaflet CSS 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ================= TOP HEADER ================= -->
+  <header class="gis-header">
+    <div class="gis-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-earth-asia"></i>
+      </div>
+      <div>
+        <div class="brand-title">
+          <span>HỆ THỐNG THÔNG TIN KHÔNG GIAN (GIS)</span>
+          <span class="brand-tag">HÀ NỘI DEMO</span>
+        </div>
+        <div class="brand-subtitle">Mô Phỏng Phân Tích Mạng Lưới, Tìm Đường Đi Ngắn Nhất & Quản Lý Dữ Liệu Địa Danh</div>
+      </div>
+    </div>
+
+    <div class="gis-header-stats">
+      <div class="header-stat-item">
+        <i class="fa-solid fa-layer-group"></i>
+        <span><strong>5</strong> Lớp Chuyên Đề</span>
+      </div>
+      <div class="header-stat-item">
+        <i class="fa-solid fa-map-pin"></i>
+        <span><strong id="stat-total-pois">36</strong> Địa Danh POI</span>
+      </div>
+      <div class="header-stat-item">
+        <i class="fa-solid fa-globe"></i>
+        <span>Hệ Tọa Độ: <strong>WGS84</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <div class="gis-container">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="gis-sidebar">
+      <!-- Tabs Navigation -->
+      <nav class="sidebar-tabs">
+        <button class="sidebar-tab-btn active" data-tab="layers" title="Quản lý lớp dữ liệu">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Lớp Bản Đồ</span>
+        </button>
+        <button class="sidebar-tab-btn" data-tab="pois" title="Danh sách địa danh POI">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Địa Danh</span>
+        </button>
+        <button class="sidebar-tab-btn" data-tab="routing" title="Tính quãng đường & tìm đường đi ngắn nhất">
+          <i class="fa-solid fa-route"></i>
+          <span>Tìm Đường</span>
+        </button>
+        <button class="sidebar-tab-btn" data-tab="spatial" title="Công cụ phân tích không gian: Buffer & Thước đo">
+          <i class="fa-solid fa-ruler-combined"></i>
+          <span>Phân Tích</span>
+        </button>
+        <button class="sidebar-tab-btn" data-tab="docs" title="Tài liệu kiến thức GIS">
+          <i class="fa-solid fa-book-open"></i>
+          <span>Kiến Thức</span>
+        </button>
+      </nav>
+
+      <!-- Tab Content Area -->
+      <div class="tab-content">
+
+        <!-- ================= TAB 1: LỚP DỮ LIỆU (LAYERS) ================= -->
+        <div id="tab-layers" class="tab-pane active">
+          <div class="sidebar-section">
+            <h3 class="section-title"><i class="fa-solid fa-map"></i> Bản Đồ Nền Raster (Base Layers)</h3>
+            <div class="layer-grid" style="grid-template-columns: 1fr;">
+              <label class="layer-card-label">
+                <input type="radio" name="base-layer" value="esri_streets" checked>
+                <span><i class="fa-solid fa-road" style="color: #2563eb; margin-right: 6px;"></i> Bản Đồ Giao Thông (Esri)</span>
+              </label>
+              <label class="layer-card-label">
+                <input type="radio" name="base-layer" value="esri_dark">
+                <span><i class="fa-solid fa-moon" style="color: #64748b; margin-right: 6px;"></i> Bản Đồ Đêm (Dark Mode)</span>
+              </label>
+              <label class="layer-card-label">
+                <input type="radio" name="base-layer" value="esri_satellite">
+                <span><i class="fa-solid fa-satellite" style="color: #059669; margin-right: 6px;"></i> Ảnh Vệ Tinh Không Gian (Esri)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sidebar-section">
+            <h3 class="section-title"><i class="fa-solid fa-list-check"></i> Lớp Vector Chuyên Đề (Thematic POI Layers)</h3>
+            <div class="poi-layer-list">
+              <!-- Quán Ăn -->
+              <div class="poi-layer-item">
+                <div class="poi-layer-info">
+                  <div class="poi-cat-icon" style="background-color: #ffedd5; color: #ea580c;">
+                    <i class="fa-solid fa-utensils"></i>
+                  </div>
+                  <div class="poi-cat-text">
+                    <strong>Quán Ăn & Cà Phê</strong>
+                    <small>Phở Bát Đàn, Bún chả Hương Liên, Giảng cafe...</small>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="chk-poi-layer" data-cat="restaurant" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <!-- Cây Xăng -->
+              <div class="poi-layer-item">
+                <div class="poi-layer-info">
+                  <div class="poi-cat-icon" style="background-color: #d1fae5; color: #059669;">
+                    <i class="fa-solid fa-gas-pump"></i>
+                  </div>
+                  <div class="poi-cat-text">
+                    <strong>Cây Xăng / Nhiên Liệu</strong>
+                    <small>Petrolimex Cửa Nam, Trần Hưng Đạo, PVOIL...</small>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="chk-poi-layer" data-cat="gas_station" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <!-- Địa Danh Di Tích -->
+              <div class="poi-layer-item">
+                <div class="poi-layer-info">
+                  <div class="poi-cat-icon" style="background-color: #fef3c7; color: #d97706;">
+                    <i class="fa-solid fa-landmark"></i>
+                  </div>
+                  <div class="poi-cat-text">
+                    <strong>Địa Danh & Thắng Cảnh</strong>
+                    <small>Hồ Hoàn Kiếm, Lăng Bác, Văn Miếu, Hoàng Thành...</small>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="chk-poi-layer" data-cat="landmark" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <!-- Bệnh Viện -->
+              <div class="poi-layer-item">
+                <div class="poi-layer-info">
+                  <div class="poi-cat-icon" style="background-color: #fee2e2; color: #dc2626;">
+                    <i class="fa-solid fa-hospital"></i>
+                  </div>
+                  <div class="poi-cat-text">
+                    <strong>Bệnh Viện & Y Tế</strong>
+                    <small>BV Bạch Mai, BV Việt Đức, BV 108, BV Nhi TW...</small>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="chk-poi-layer" data-cat="hospital" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <!-- Đại Học -->
+              <div class="poi-layer-item">
+                <div class="poi-layer-info">
+                  <div class="poi-cat-icon" style="background-color: #dbeafe; color: #2563eb;">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                  </div>
+                  <div class="poi-cat-text">
+                    <strong>Trường Đại Học</strong>
+                    <small>ĐH Bách Khoa, ĐH Quốc Gia, ĐH Ngoại Thương...</small>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" class="chk-poi-layer" data-cat="university" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 2: ĐỊA DANH POI ================= -->
+        <div id="tab-pois" class="tab-pane">
+          <div class="search-box-wrapper">
+            <div class="search-input-group">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="poi-search-input" placeholder="Tìm quán ăn, cây xăng, địa danh, phố...">
+            </div>
+            <select id="poi-category-filter" class="select-filter">
+              <option value="all">Tất cả các danh mục địa danh</option>
+              <option value="restaurant">Quán Ăn & Cà Phê</option>
+              <option value="gas_station">Cây Xăng / Nhiên Liệu</option>
+              <option value="landmark">Địa Danh & Thắng Cảnh</option>
+              <option value="hospital">Bệnh Viện & Y Tế</option>
+              <option value="university">Trường Đại Học</option>
+            </select>
+          </div>
+
+          <div id="poi-list-container" class="poi-list-container">
+            <!-- Đổ dữ liệu động từ app.js -->
+          </div>
+        </div>
+
+        <!-- ================= TAB 3: TÌM ĐƯỜNG ĐI NGẮN NHẤT ================= -->
+        <div id="tab-routing" class="tab-pane">
+          <div class="routing-form">
+            <!-- Chọn phương tiện -->
+            <div class="travel-mode-selector">
+              <button class="btn-travel-mode active" data-mode="driving">
+                <i class="fa-solid fa-motorcycle"></i> Xe Máy / Ô Tô
+              </button>
+              <button class="btn-travel-mode" data-mode="walking">
+                <i class="fa-solid fa-person-walking"></i> Đi Bộ
+              </button>
+            </div>
+
+            <!-- Khung chọn điểm đi & điểm đến -->
+            <div class="route-inputs-card">
+              <!-- Điểm Đi (A) -->
+              <div class="route-point-row">
+                <div class="point-label">
+                  <span class="badge-point-a"><i class="fa-solid fa-circle-dot"></i> Điểm Xuất Phát (A)</span>
+                </div>
+                <div class="point-select-wrapper">
+                  <select id="select-route-start"></select>
+                  <button id="btn-pick-start" class="btn-pick-map" title="Click trên bản đồ để chọn tọa độ">
+                    <i class="fa-solid fa-location-crosshairs"></i> Chọn trên map
+                  </button>
+                </div>
+                <div class="point-picked-text" id="start-point-label">Chưa chọn</div>
+              </div>
+
+              <!-- Nút đảo điểm -->
+              <div class="btn-swap-wrapper">
+                <button id="btn-swap-route" class="btn-swap" title="Đảo ngược điểm Đi và Đến">
+                  <i class="fa-solid fa-arrow-down-up-across-line"></i>
+                </button>
+              </div>
+
+              <!-- Điểm Đến (B) -->
+              <div class="route-point-row">
+                <div class="point-label">
+                  <span class="badge-point-b"><i class="fa-solid fa-flag-checkered"></i> Điểm Đến (B)</span>
+                </div>
+                <div class="point-select-wrapper">
+                  <select id="select-route-end"></select>
+                  <button id="btn-pick-end" class="btn-pick-map" title="Click trên bản đồ để chọn tọa độ">
+                    <i class="fa-solid fa-location-crosshairs"></i> Chọn trên map
+                  </button>
+                </div>
+                <div class="point-picked-text" id="end-point-label">Chưa chọn</div>
+              </div>
+
+              <!-- Nút Tìm Đường -->
+              <button id="btn-calc-route" class="btn-primary-route">
+                <i class="fa-solid fa-route"></i> Tìm Đường Ngắn Nhất
+              </button>
+            </div>
+          </div>
+
+          <!-- Kết quả định tuyến -->
+          <div id="route-result-container" class="route-result-container">
+            <!-- Đổ dữ liệu động từ app.js -->
+          </div>
+        </div>
+
+        <!-- ================= TAB 4: CÔNG CỤ PHÂN TÍCH KHÔNG GIAN ================= -->
+        <div id="tab-spatial" class="tab-pane">
+          <!-- Công cụ 1: Phân tích Vùng đệm Buffer -->
+          <div class="tool-box">
+            <div class="tool-header">
+              <h4><i class="fa-solid fa-circle-nodes" style="color: var(--purple);"></i> Phân Tích Vùng Đệm (Buffer)</h4>
+              <label class="switch">
+                <input type="checkbox" id="chk-enable-buffer">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+              Bật công cụ rồi click một điểm bất kỳ trên bản đồ để quét và thống kê toàn bộ các quán ăn, cây xăng trong bán kính đệm.
+            </p>
+
+            <div class="slider-container">
+              <div class="slider-labels">
+                <span>Bán kính đệm:</span>
+                <strong id="buffer-radius-val" style="color: var(--purple);">1.00 km</strong>
+              </div>
+              <input type="range" id="buffer-radius-slider" class="gis-range-slider" min="300" max="3000" step="100" value="1000">
+            </div>
+
+            <div id="buffer-results-container" style="display: none;"></div>
+          </div>
+
+          <!-- Công cụ 2: Thước đo khoảng cách -->
+          <div class="tool-box">
+            <div class="tool-header">
+              <h4><i class="fa-solid fa-ruler" style="color: #e11d48;"></i> Thước Đo Khoảng Cách (Haversine)</h4>
+              <label class="switch">
+                <input type="checkbox" id="chk-enable-measure">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+              Bật thước đo và click các điểm liên tiếp trên bản đồ để đo khoảng cách đường chim bay trắc địa cầu.
+            </p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+              <span style="font-size: 0.82rem;">Tổng khoảng cách đo được:</span>
+              <strong id="measure-total-dist" style="font-size: 1rem; color: #e11d48;">0 m</strong>
+            </div>
+            <button id="btn-clear-measure" style="width: 100%; margin-top: 8px; padding: 6px; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">
+              <i class="fa-solid fa-trash-can"></i> Xóa Đo Đạc
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= TAB 6: KIẾN THỨC GIS ================= -->
+        <div id="tab-docs" class="tab-pane">
+          <div class="gis-doc-card">
+            <h4><i class="fa-solid fa-circle-info"></i> GIS là gì?</h4>
+            <p>Hệ thống Thông tin Không gian (Geographic Information System - GIS) là hệ thống kết hợp phần cứng, phần mềm và dữ liệu địa lý nhằm thu thập, quản lý, thao tác, phân tích và hiển thị mọi dạng thông tin liên quan đến vị trí không gian trên Trái Đất.</p>
+          </div>
+
+          <div class="gis-doc-card">
+            <h4><i class="fa-solid fa-shapes"></i> Mô Hình Dữ Liệu Không Gian</h4>
+            <ul>
+              <li><strong>Vector:</strong> Biểu diễn đối tượng bằng hình học chính xác:
+                <br/>- <em>Point (Điểm):</em> Tọa độ các quán ăn, cây xăng, địa danh.
+                <br/>- <em>Polyline (Đường):</em> Tuyến đường đi ngắn nhất, mạng lưới giao thông.
+                <br/>- <em>Polygon (Vùng):</em> Vùng đệm buffer, ranh giới hành chính.
+              </li>
+              <li><strong>Raster:</strong> Lưới các ô điểm ảnh (Pixels/Tiles) như ảnh vệ tinh, mô hình độ cao số (DEM).</li>
+            </ul>
+          </div>
+
+          <div class="gis-doc-card">
+            <h4><i class="fa-solid fa-route"></i> Phân Tích Mạng (Network Analysis)</h4>
+            <p>Mạng lưới giao thông được mô hình hóa dưới dạng đồ thị có trọng số $G = (V, E, W)$, trong đó các đỉnh $V$ là nút giao, các cạnh $E$ là đoạn đường và trọng số $W$ là chiều dài hoặc thời gian di chuyển. Thuật toán Dijkstra tìm tuyến đường tối ưu có tổng chi phí nhỏ nhất.</p>
+          </div>
+
+          <div class="gis-doc-card">
+            <h4><i class="fa-solid fa-compass"></i> Hệ Quy Chiếu Tọa Độ (CRS)</h4>
+            <p>Demo này sử dụng hệ quy chiếu toàn cầu <strong>WGS84 (EPSG:4326)</strong> với cặp tọa độ [Vĩ độ (Latitude), Kinh độ (Longitude)] và hiển thị chuyển chiếu trên web bằng <strong>Web Mercator (EPSG:3857)</strong>.</p>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ================= MAP AREA ================= -->
+    <main class="gis-map-wrapper">
+      <div id="map"></div>
+
+      <!-- Chú thích ký hiệu bản đồ (Floating Map Legend) -->
+      <div class="map-floating-legend">
+        <div class="legend-title"><i class="fa-solid fa-map-pin"></i> Chú Thích Ký Hiệu</div>
+        <div class="legend-items">
+          <div class="legend-row">
+            <span class="legend-dot" style="background-color: #ea580c;"></span>
+            <span>🍽️ Quán Ăn & Cà Phê (12)</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background-color: #059669;"></span>
+            <span>⛽ Cây Xăng / Nhiên Liệu (10)</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background-color: #d97706;"></span>
+            <span>🏛️ Địa Danh & Thắng Cảnh (9)</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background-color: #dc2626;"></span>
+            <span>🏥 Bệnh Viện & Y Tế (5)</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background-color: #2563eb;"></span>
+            <span>🎓 Trường Đại Học (5)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh trạng thái tọa độ dưới đáy bản đồ -->
+      <div class="map-status-bar">
+        <div id="cursor-coords" class="cursor-coords">
+          <span><strong>Lat:</strong> 21.02850°N</span> | <span><strong>Lng:</strong> 105.85420°E</span>
+        </div>
+        <div class="gis-crs-badge">
+          <i class="fa-solid fa-globe"></i> EPSG:4326 (WGS84) &bull; Hà Nội, Việt Nam
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Leaflet JS 1.9.4 -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Application Modules -->
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/gis-utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
