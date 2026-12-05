@@ -25,8 +25,8 @@ class HanoiGisApp {
     // Dữ liệu và trạng thái
     this.pois = [];                 // sẽ được nạp từ CSDL (hoặc data.js nếu CSDL không khả dụng)
     this.dataSource = "local";      // "postgis" | "local"
-    this.bufferRequestId = 0;
-    this.wmsLayers = {};            // các lớp WMS từ GeoServer       // chống kết quả buffer cũ ghi đè kết quả mới
+    this.bufferRequestId = 0;       // chống kết quả buffer cũ ghi đè kết quả mới
+    this.wmsLayers = {};            // các lớp WMS từ GeoServer
     this.markersMap = new Map(); // id -> L.marker
     this.activeTab = "layers";
 
@@ -193,6 +193,7 @@ class HanoiGisApp {
         format: "image/png",
         transparent: true,
         version: "1.1.1",
+        minZoom: cfg.minZoom || 0,   // lớp nặng (nhà, điểm) chỉ vẽ khi phóng to đủ mức
         attribution: "Dữ liệu OSM - GeoServer/PostGIS"
       });
       this.wmsLayers[cfg.id] = layer;
@@ -212,7 +213,7 @@ class HanoiGisApp {
 
     // Chỉ truy vấn các lớp WMS đang bật
     const active = GEOSERVER_CONFIG.layers
-      .filter(cfg => this.wmsLayers[cfg.id] && this.map.hasLayer(this.wmsLayers[cfg.id]))
+      .filter(cfg => this.wmsLayers[cfg.id] && this.map.hasLayer(this.wmsLayers[cfg.id]) && this.map.getZoom() >= (cfg.minZoom || 0))
       .map(cfg => cfg.layer);
     if (active.length === 0) return;
 
@@ -241,14 +242,14 @@ class HanoiGisApp {
         const p = f.properties || {};
         html += `<b>Đối tượng ${i + 1}:</b><br/>`;
         html += `<b>Tên:</b> ${esc(p.name || "Không có tên")}<br/>`;
-        html += `<b>Loại:</b> ${esc(p.type || "Chưa xác định")}<br/>`;
+        html += `<b>Loại:</b> ${esc(p.type || p.highway || p.building || p.amenity || "Chưa xác định")}<br/>`;
         if (p.osm_id) html += `<b>Mã OSM:</b> ${esc(p.osm_id)}<br/>`;
         html += '<hr style="margin:5px 0;"/>';
       });
       html += "</div>";
       L.popup().setLatLng(e.latlng).setContent(html).openOn(this.map);
     } catch (err) {
-      console.warn("Không thực hiện được GetFeatureInfo (GeoServer chưa chạy hoặc lỗi CORS?):", err);
+      console.warn("Không thực hiện được GetFeatureInfo (GeoServer chưa chạy?):", err);
     }
   }
 

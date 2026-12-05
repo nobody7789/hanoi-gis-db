@@ -19,9 +19,15 @@ import webbrowser
 import json
 import os
 import sys
+import urllib.request
+import urllib.error
 from urllib.parse import urlparse, parse_qs
 
 PORT = 8000   # GeoServer dùng 8080 nên demo dùng 8000
+
+# Địa chỉ GeoServer. Trình duyệt chỉ gọi /geoserver/... trên cổng của demo, server.py chuyển tiếp sang đây,
+# nên cùng một nguồn (same-origin) và KHÔNG cần bật CORS trong GeoServer.
+GEOSERVER_URL = os.environ.get("GEOSERVER_URL", "http://localhost:8080").rstrip("/")
 
 DB_CONFIG = {
     "host": os.environ.get("PGHOST", "localhost"),
@@ -78,7 +84,34 @@ class GisRequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.api_pois()
         if parsed.path == "/api/buffer":
             return self.api_buffer(parse_qs(parsed.query))
+        if parsed.path.startswith("/geoserver/"):
+            return self.proxy_geoserver()
         return super().do_GET()
+
+    def proxy_geoserver(self):
+        """Chuyển tiếp yêu cầu GET /geoserver/... sang GeoServer (WMS GetMap, GetFeatureInfo...)."""
+        target = GEOSERVER_URL + self.path          # chỉ gọi tới GeoServer đã cấu hình, không tới địa chỉ khác
+        try:
+            req = urllib.request.Request(target, headers={"Accept": self.headers.get("Accept", "*/*")})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                body = resp.read()
+                self.send_response(resp.status)
+                self.send_header("Content-Type", resp.headers.get("Content-Type", "application/octet-stream"))
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+        except urllib.error.HTTPError as e:
+            body = e.read()
+            self.send_response(e.code)
+            self.send_header("Content-Type", e.headers.get("Content-Type", "text/plain"))
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # trình duyệt đã hủy tải ô bản đồ (do kéo/zoom nhanh), bỏ qua
+        except Exception as e:
+            print(f"[PROXY] Không gọi được GeoServer ({GEOSERVER_URL}): {e}")
+            self.send_json({"error": "GeoServer không khả dụng", "detail": str(e)}, 502)
 
     def api_pois(self):
         try:
@@ -128,6 +161,7 @@ def serve(port):
         print("   HỆ THỐNG THÔNG TIN KHÔNG GIAN (GIS) - DEMO BẢN ĐỒ HÀ NỘI")
         print("=" * 65)
         print(f"🚀 Máy chủ GIS đang chạy tại: {url}")
+        print(f"🗺️  GeoServer (qua /geoserver/): {GEOSERVER_URL}")
         print(f"🗄️  CSDL: {DB_CONFIG['dbname']}@{DB_CONFIG['host']}:{DB_CONFIG['port']} (user {DB_CONFIG['user']})")
         if not DB_CONFIG["password"]:
             print("⚠️  Chưa đặt biến môi trường PGPASSWORD -> sẽ dùng dữ liệu cục bộ nếu kết nối DB thất bại.")
@@ -144,7 +178,7 @@ def run_server():
     except OSError as e:
         if e.errno in (98, 10048):
             alt_port = 8001
-            print(f"⚠️ Cổng {PORT} đang bận , chuyển sang cổng {alt_port}...")
+            print(f"⚠️ Cổng {PORT} đang bận, chuyển sang cổng {alt_port}...")
             serve(alt_port)
         else:
             raise

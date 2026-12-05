@@ -48,10 +48,10 @@ const MAP_CONFIG = {
  */
 const GEOSERVER_CONFIG = {
   enabled: true,
-  wmsUrl: "http://localhost:8080/geoserver/webgis/wms",
+  wmsUrl: "/geoserver/webgis/wms",   // đi qua proxy của server.py -> không cần CORS
   layers: [
     { id: "roads",     name: "Mạng lưới đường giao thông", layer: "webgis:roads",     visible: true  },
-    { id: "buildings", name: "Công trình kiến trúc",       layer: "webgis:buildings", visible: false },
-    { id: "points",    name: "Điểm tiện ích / Địa danh (OSM)", layer: "webgis:points", visible: false }
+    { id: "buildings", name: "Công trình kiến trúc",       layer: "webgis:buildings", visible: false, minZoom: 15 },
+    { id: "points",    name: "Điểm tiện ích / Địa danh (OSM)", layer: "webgis:points", visible: false, minZoom: 14 }
   ]
 };

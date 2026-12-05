@@ -59,5 +59,4 @@ INSERT INTO public.pois (id,name,category,category_name,address,description,open
 INSERT INTO public.pois (id,name,category,category_name,address,description,opening_hours,rating,tags,geom) VALUES ('uni_04','Đại học Ngoại thương (FTU)','university','Trường Đại Học','91 Chùa Láng, Láng Thượng, Đống Đa, Hà Nội','Trường đại học danh tiếng đào tạo tài năng kinh tế đối ngoại, kinh doanh quốc tế và thương mại điện tử.','07:30 - 17:30',4.8,ARRAY['ngoại thương','ftu','chùa láng','đống đa']::text[],ST_SetSRID(ST_MakePoint(105.805512,21.024012),4326));
 INSERT INTO public.pois (id,name,category,category_name,address,description,opening_hours,rating,tags,geom) VALUES ('uni_05','Đại học Sư phạm Hà Nội (HNUE)','university','Trường Đại Học','136 Xuân Thủy, Dịch Vọng Hậu, Cầu Giấy, Hà Nội','Trường đại học trọng điểm về đào tạo giáo viên, giảng viên và nghiên cứu khoa học giáo dục hàng đầu cả nước.','07:30 - 17:30',4.7,ARRAY['sư phạm','hnue','xuân thủy','cầu giấy']::text[],ST_SetSRID(ST_MakePoint(105.783612,21.037112),4326));
 
-VACUUM ANALYZE public.pois;
 SELECT category, COUNT(*) FROM public.pois GROUP BY category ORDER BY 2 DESC;
